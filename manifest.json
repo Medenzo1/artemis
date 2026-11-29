@@ -1,13 +1,13 @@
 {
-  "name": "Artemis - Gestion Patrimoniale",
-  "short_name": "Artemis",
+  "name": "ARTEMIS · Gestion patrimoniale",
+  "short_name": "ARTEMIS",
   "description": "Pilotez votre patrimoine immobilier avec clarté",
-  "start_url": "/artemis/",
+  "start_url": "/artemis/?source=app",
   "scope": "/artemis/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#04080f",
-  "theme_color": "#04080f",
+  "background_color": "#fbeee6",
+  "theme_color": "#fbeee6",
   "icons": [
     {
       "src": "icon-192.png",

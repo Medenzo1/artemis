@@ -1205,3 +1205,74 @@ html.halo #mainContent.hi-reveal, #mainContent.hi-reveal { position: relative; z
 .hsm-lcd-u ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 html.halo #lcd-tbody select { min-width: 140px; }
 html.halo #lcd-tbody td:nth-child(2) input { min-width: 150px; }
+
+/* ════════════ Téléphone : passe complète écran par écran ════════════ */
+@media (max-width: 760px) {
+  /* Titres de page alignés sur la marge */
+  html.halo .app > header { margin-left: 0 !important; margin-right: 0 !important; padding-top: 14px !important; }
+  html.halo .app > header h1, html.halo .hpage-title { font-size: 28px !important; letter-spacing: -.03em; }
+  .hmn-it { font-size: 11px; }
+
+  /* Accueil : bandeau compact, anneau réduit, raccourcis en bandeau défilant */
+  .hh-hero { padding: 18px !important; gap: 4px !important; }
+  .hh-hero-t { font-size: 25px !important; }
+  .hh-hero-btns { display: flex !important; flex-wrap: wrap; gap: 8px !important; }
+  .hh-hero-btns .hbtn { padding: 9px 14px !important; font-size: 12.5px !important; }
+  .hh-ring-wrap { width: 230px !important; height: 230px !important; margin: 14px auto -8px; transform: scale(.86); }
+  .hh-actions { display: flex !important; overflow-x: auto; gap: 10px !important; margin: 0 -16px !important; padding: 2px 16px 6px !important; scroll-padding: 0 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .hh-actions::-webkit-scrollbar { display: none; }
+  .hh-actions > * { flex: 0 0 auto; width: 190px; scroll-snap-align: start; }
+
+  /* Tableau de bord : les opérations deviennent une liste lisible */
+  html.halo #sc6 [id$="-ops-wrap"] { max-height: 62vh; }
+  html.halo #sc6 [id$="-ops-wrap"] thead { display: none; }
+  html.halo #sc6 [id$="-ops-wrap"] table, html.halo #sc6 [id$="-ops-wrap"] tbody { display: block; width: 100%; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "l l l a" "d b c a"; column-gap: 6px; row-gap: 3px; padding: 11px 12px; align-items: center; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody td:nth-child(1) { grid-area: d; font-size: 11.5px !important; color: var(--text3) !important; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody td:nth-child(2) { grid-area: b; font-size: 11.5px !important; color: var(--text3) !important; white-space: nowrap; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody td:nth-child(3) { grid-area: c; font-size: 11.5px !important; color: var(--text3) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody td:nth-child(2)::before, html.halo #sc6 [id$="-ops-wrap"] tbody td:nth-child(3)::before { content: "· "; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody td:nth-child(4) { grid-area: l; font-size: 13.5px !important; font-weight: 650; color: var(--text) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody td:nth-child(5) { grid-area: a; font-size: 14px !important; font-weight: 750; white-space: nowrap; text-align: right; }
+  html.halo #sc6 [id$="-ops-wrap"] tbody td:nth-child(n+6) { display: none; }
+  /* Montants jamais coupés en deux lignes */
+  html.halo #sc6 td:last-child, html.halo #sc6 [class*="sig"] span:last-child, html.halo #sc6 .hk-val { white-space: nowrap; }
+
+  /* Mois enregistrés : lignes compactes */
+  html.halo .dbp-row { display: grid !important; grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "amt" "act"; gap: 6px; align-items: center; padding: 12px 0 !important; }
+  html.halo .dbp-id { grid-area: id; }
+  html.halo .dbp-amts { grid-area: amt; flex-wrap: wrap; gap: 4px 10px !important; font-size: 12px; }
+  html.halo .dbp-actions { grid-area: act; display: flex !important; flex-direction: row; gap: 8px !important; }
+  html.halo .dbp-actions .btn { padding: 7px 14px !important; font-size: 12.5px !important; min-height: 0; flex: 0 0 auto; }
+  html.halo .dbp-actions .btn:last-child { margin-left: auto; }
+  html.halo #sc4 .kpi-card .kpi-val, html.halo #sc4 [class*="kpi"] b { font-size: 18px !important; }
+
+  /* Importer un mois : cartes de dépôt en ligne, plus basses */
+  html.halo .import-grid { gap: 10px !important; }
+  html.halo .import-card { padding: 14px !important; }
+  html.halo .import-card .upload-zone { display: grid !important; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; align-items: center; text-align: left; padding: 14px !important; min-height: 0 !important; }
+  html.halo .import-card .upload-icon-wrap { margin: 0 !important; width: 44px; height: 44px; grid-row: 1 / 3; }
+  html.halo .import-card .upload-title { grid-column: 2; align-self: end; }
+  html.halo .import-card .upload-sub { grid-column: 2; align-self: start; }
+  html.halo .import-card .upload-title { font-size: 14px !important; margin: 0 !important; }
+  html.halo .import-card .upload-sub { margin: 2px 0 0 !important; }
+
+  /* Biens & sociétés : correspondances sur deux lignes */
+  html.halo .param-row:not(.bien-row):has(select) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  html.halo .param-row:not(.bien-row):has(select) > :first-child { grid-column: 1 / -1; }
+  html.halo .param-row:not(.bien-row):has(select) select { width: 100% !important; }
+  html.halo .bien-row { padding: 14px !important; border-radius: 16px; background: rgba(255,255,255,.55); margin-bottom: 10px; border: 1px solid rgba(20,24,40,.06) !important; }
+
+  /* Emprunts : champs empilés, taille doigt */
+  html.halo #loans-list [style*="grid-template-columns: 1fr 1fr 1fr"], html.halo #loans-list [style*="grid-template-columns:1fr 1fr 1fr"] { grid-template-columns: 1fr !important; }
+  html.halo .app :not(td) > input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), html.halo .app :not(td) > select { min-height: 40px; font-size: 16px !important; }
+
+  /* Fenêtres (modales) : pleine largeur, ancrées en bas comme une feuille */
+  html.halo .bud-modal > div, html.halo #confirmModal > div { width: calc(100% - 20px) !important; max-width: none !important; }
+}
+/* App installée sur l'écran d'accueil : respecter l'encoche */
+@media (display-mode: standalone) and (max-width: 900px) {
+  html.halo .app { padding-top: env(safe-area-inset-top) !important; }
+  html.halo #settingsScreen, html.halo #calendarScreen, html.halo #budgetScreen, html.halo #simulateurScreen, html.halo #marketplaceScreen { padding-top: env(safe-area-inset-top); }
+}

@@ -351,7 +351,9 @@ function hhDrawRevenue(first) {
   const ticks = 4;
   const fmtAx = v => v >= 1e3 ? (v / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: v >= 1e4 ? 0 : 1 }) + hNb + 'k€' : Math.round(v) + hNb + '€';
   const labelsX = months.map((k, i) => ({ k, x: P.l + (months.length === 1 ? cw / 2 : i / (months.length - 1) * cw) }));
-  const every = Math.ceil(months.length / 12);
+  // Sur petit écran on espace les étiquettes de mois pour qu'elles ne se chevauchent pas
+  const cwPx = (document.querySelector('#hh .hh-chart') || {}).clientWidth || 700;
+  const every = Math.ceil(months.length / Math.max(3, Math.min(12, Math.floor(cwPx / 48))));
 
   const draw = s => {
     const pa = s.a.map((v, i) => [x(i), yv(v, s.mx)]), pb = s.b.map((v, i) => [x(i), yv(v, s.mx)]);
@@ -361,7 +363,7 @@ function hhDrawRevenue(first) {
       const v = s.mx / 1.12 * i / ticks, yy = yv(v, s.mx);
       g += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" class="hh-grid-l"/><text x="' + (P.l - 8) + '" y="' + (yy + 4).toFixed(1) + '" class="hh-ax" text-anchor="end">' + fmtAx(v) + '</text>';
     }
-    labelsX.forEach((L, i) => { if (i % every === 0 || i === labelsX.length - 1) g += '<text x="' + L.x.toFixed(1) + '" y="' + (H - 8) + '" class="hh-ax" text-anchor="middle">' + H_MONTHS_S[+L.k.slice(5) - 1] + '</text>'; });
+    labelsX.forEach((L, i) => { const last = labelsX.length - 1; if (i % every === 0 && (i === last || last - i > every / 2 || every === 1) || i === last) g += '<text x="' + L.x.toFixed(1) + '" y="' + (H - 8) + '" class="hh-ax" text-anchor="middle">' + H_MONTHS_S[+L.k.slice(5) - 1] + '</text>'; });
     g += '<path d="' + la + 'L' + x(N - 1) + ',' + (P.t + ch) + 'L' + P.l + ',' + (P.t + ch) + 'Z" fill="url(#hh-ga)"/>';
     g += '<path d="' + la + '" fill="none" style="stroke:var(--acc)" stroke-width="2.6" stroke-linecap="round"/>';
     g += '<path d="' + lb + '" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-linecap="round" opacity=".85"/>';
