@@ -1191,3 +1191,17 @@ html.halo #mainContent.hi-reveal, #mainContent.hi-reveal { position: relative; z
 .hcal-phid button { display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba(20,24,40,.12); background: rgba(255,255,255,.7); border-radius: 999px; padding: 3px 9px; font: 600 11.5px var(--font); color: var(--text2); cursor: pointer; }
 .hcal-phid button:hover { color: var(--acc); border-color: rgba(var(--acc-rgb), .45); }
 .hcal-plan-leg { flex-wrap: wrap; align-items: center; }
+
+/* Locations directes : bandeau Smoobu */
+.hsm-lcd { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 14px; font-size: 12.5px; color: var(--text2); background: rgba(var(--acc-rgb), .07); border: 1px solid rgba(var(--acc-rgb), .18); margin-bottom: 10px; }
+.hsm-lcd > svg { flex: none; color: var(--acc); }
+.hsm-lcd > span { flex: 1; min-width: 0; }
+.hsm-lcd b { color: var(--text); }
+.hsm-lcd.err { background: rgba(224,53,63,.07); border-color: rgba(224,53,63,.25); }
+.hsm-lcd.err > svg { color: #e0353f; }
+.hsm-lcd .hbtn { flex: none; padding: 6px 12px !important; font-size: 12px !important; }
+.hsm-lcd-u { margin: -4px 0 12px; padding: 0 14px; font-size: 12.5px; color: var(--text2); }
+.hsm-lcd-u summary { cursor: pointer; font-weight: 650; color: var(--text); padding: 4px 0; }
+.hsm-lcd-u ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+html.halo #lcd-tbody select { min-width: 140px; }
+html.halo #lcd-tbody td:nth-child(2) input { min-width: 150px; }

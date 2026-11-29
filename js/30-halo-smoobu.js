@@ -240,3 +240,95 @@ function hsmDisconnect() {
   setInterval(tick, EVERY);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60 * 1000) tick(); });
 })();
+
+// ════════════ Locations directes : compléter depuis Smoobu ════════════
+// Chaque virement « Location directe » de la banque crée une ligne à compléter (dates, locataire).
+// On retrouve la réservation directe Smoobu correspondante (bien, montant, nom dans le libellé, date)
+// et on remplit les champs vides. Le montant reste toujours celui de la banque.
+const HSM_LCD = { busy: false, filled: 0, unpaid: [], err: '' };
+function _hsmParseFr(s) { const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s || ''); if (m) return m[3] + '-' + m[2] + '-' + m[1]; const n = /^(\d{4}-\d{2}-\d{2})/.exec(s || ''); return n ? n[1] : ''; }
+function _hsmFr(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : ''; }
+function _hsmTokens(name) { return hsmNorm(name || '').length ? String(name).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z]+/).filter(t => t.length >= 3) : []; }
+
+async function hsmLcdComplete(manual) {
+  if (!hsmOn() || HSM_LCD.busy || typeof _currentLcd === 'undefined') return;
+  if (typeof haloCanEdit === 'function' && !haloCanEdit()) return;
+  HSM_LCD.busy = true; HSM_LCD.err = ''; hsmLcdNotice();
+  try {
+    const rows = _currentLcd || [];
+    const todo = rows.filter(a => !a.smoobuId && (!a.dateDebut || !a.locataire));
+    // Mois à interroger : autour des dates de paiement, plus les 3 derniers mois pour repérer les impayés
+    const months = new Set();
+    const now = new Date().toISOString().slice(0, 7);
+    [0, -1, -2].forEach(d => months.add(hShift(now, d)));
+    todo.forEach(a => { const p = _hsmParseFr(a.datePaiement || a._srcDate); if (p) [-2, -1, 0, 1].forEach(d => months.add(hShift(p.slice(0, 7), d))); });
+    await Promise.all([...months].map(m => hsmLoad(m)));
+    if (_hsm.err) HSM_LCD.err = _hsm.err;
+    const direct = hsmStays().filter(s => s.src === 'direct' && !s.channel.match(/bloqu/i));
+    const used = new Set(rows.map(a => a.smoobuId).filter(Boolean));
+    let filled = 0;
+    todo.forEach(a => {
+      const pay = _hsmParseFr(a.datePaiement || a._srcDate);
+      const lib = String(a.libelle || a._srcLibelle || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      const amt = +a.montant || 0;
+      let best = null, bestScore = 0, second = 0;
+      direct.forEach(s => {
+        if (used.has(s.id)) return;
+        if (a.bienName && s.bien !== a.bienName) return;
+        let score = 0, strong = false;
+        if (a.bienName) score += 2;
+        if (s.price && amt && Math.abs(s.price - amt) <= Math.max(1, amt * 0.02)) { score += 5; strong = true; }
+        const toks = _hsmTokens(s.guest);
+        if (toks.some(t => lib.includes(t))) { score += 4; strong = true; }
+        if (pay) {
+          const d = (Date.parse(pay) - Date.parse(s.start)) / 864e5;   // paiement après l'arrivée = positif
+          if (d < -60 || d > 45) return;
+          score += Math.max(0, 3 - Math.abs(d) / 10);
+        }
+        if (!strong && !(a.bienName && pay && Math.abs((Date.parse(pay) - Date.parse(s.start)) / 864e5) <= 7)) return;
+        if (score > bestScore) { second = bestScore; bestScore = score; best = s; } else if (score > second) second = score;
+      });
+      if (!best || bestScore - second < 1) return;   // ambigu : on laisse la ligne à compléter à la main
+      used.add(best.id);
+      if (!a.dateDebut) a.dateDebut = _hsmFr(best.start);
+      if (!a.dateFin) a.dateFin = _hsmFr(best.end);
+      a.nuits = typeof _lcdCalcNuits === 'function' ? _lcdCalcNuits(a.dateDebut, a.dateFin) : best.nuits;
+      if (!a.locataire && best.guest) a.locataire = best.guest;
+      if (!a.bienName) a.bienName = best.bien;
+      a.smoobuId = best.id;
+      filled++;
+    });
+    HSM_LCD.filled = filled;
+    // Réservations directes des 3 derniers mois sans paiement rapproché
+    const since = hShift(now, -2) + '-01', today = new Date().toISOString().slice(0, 10);
+    HSM_LCD.unpaid = direct.filter(s => !used.has(s.id) && s.start >= since && s.start <= today).sort((x, y) => x.start < y.start ? -1 : 1);
+    if (filled) { _saveLcdPending(); renderLcdTable(_currentLcd); }
+  } catch (e) { HSM_LCD.err = e.message || String(e); }
+  HSM_LCD.busy = false;
+  hsmLcdNotice(manual);
+}
+
+function hsmLcdNotice(manual) {
+  const status = document.getElementById('lcd-import-status');
+  if (!status || !hsmOn()) return;
+  let box = document.getElementById('hsm-lcd');
+  if (!box) { box = document.createElement('div'); box.id = 'hsm-lcd'; status.parentNode.insertBefore(box, status); }
+  if (HSM_LCD.busy) { box.innerHTML = '<div class="hsm-lcd">' + hIco('refresh-cw', 15) + '<span>Recherche des réservations directes dans Smoobu…</span></div>'; return; }
+  if (HSM_LCD.err) { box.innerHTML = '<div class="hsm-lcd err">' + hIco('alert-triangle', 15) + '<span>Smoobu : ' + hEsc(HSM_LCD.err) + '</span><button class="hbtn hbtn-light" onclick="hsmLcdComplete(true)">Réessayer</button></div>'; return; }
+  const n = HSM_LCD.filled, u = HSM_LCD.unpaid;
+  const msg = n ? '<b>' + n + ' location' + (n > 1 ? 's complétées' : ' complétée') + ' depuis Smoobu</b> (dates, nuits, locataire). Vérifie puis clique sur Enregistrer.'
+    : '<b>Smoobu connecté</b> : les lignes à compléter sont remplies automatiquement quand la réservation directe est retrouvée.';
+  const unpaid = u.length ? '<details class="hsm-lcd-u"><summary>' + u.length + ' réservation' + (u.length > 1 ? 's' : '') + ' directe' + (u.length > 1 ? 's' : '') + ' Smoobu sans paiement rapproché (3 derniers mois)</summary><ul>'
+      + u.map(s => '<li><b>' + hEsc(s.guest || 'Sans nom') + '</b> · ' + hEsc(s.bien) + ' · ' + _hsmFr(s.start) + ' → ' + _hsmFr(s.end) + (s.price ? ' · ' + hEur(s.price) : '') + '</li>').join('') + '</ul></details>' : '';
+  box.innerHTML = '<div class="hsm-lcd ok">' + hIco('check-circle', 15) + '<span>' + msg + '</span><button class="hbtn hbtn-light" onclick="hsmLcdComplete(true)">' + hIco('refresh-cw', 13) + 'Relancer</button></div>' + unpaid;
+}
+
+(function () {
+  const base = window.loadLcdOnOpen;
+  if (typeof base !== 'function') return;
+  window.loadLcdOnOpen = function () {
+    const r = base.apply(this, arguments);
+    try { if (hsmOn()) { if (typeof _currentLcd === 'undefined' || !document.getElementById('lcd-tbody')) return r; HSM_LCD.filled = 0; hsmLcdComplete(); } } catch (e) {}
+    return r;
+  };
+})();
