@@ -31,6 +31,8 @@ async function hsmFetch(path) {
 }
 
 // ── Réservations d'un mois (avec cache de 5 min) ──
+// Empreinte d'une liste de réservations (pour ne redessiner que s'il y a du nouveau)
+function hsmSig(list) { return (list || []).map(r => [r.id, r.arrival, r.departure, r.guest, r.blocked, r.apartment && r.apartment.id].join(':')).join('|'); }
 function hsmLoad(month, force) {
   if (!hsmOn() || !/^\d{4}-\d{2}$/.test(month || '')) return Promise.resolve(null);
   const c = _hsm.cache[month];
@@ -39,12 +41,14 @@ function hsmLoad(month, force) {
   const [y, m] = month.split('-').map(Number);
   // On remonte d'un mois pour attraper les séjours commencés avant le 1er et encore en cours
   const from = hShift(month, -1) + '-01', to = month + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0');
+  const before = c ? hsmSig(c.list) : null;
+  let changed = true;
   const pr = hsmFetch('/reservations?from=' + from + '&to=' + to)
-    .then(d => { _hsm.cache[month] = { at: Date.now(), list: d.reservations || [] }; _hsm.err = ''; _hsm.at = Date.now(); delete _hsm.failAt[month]; return _hsm.cache[month].list; })
+    .then(d => { _hsm.cache[month] = { at: Date.now(), list: d.reservations || [] }; _hsm.err = ''; _hsm.at = Date.now(); delete _hsm.failAt[month]; changed = before !== hsmSig(_hsm.cache[month].list); return _hsm.cache[month].list; })
     .catch(e => { _hsm.err = e.message || String(e); _hsm.failAt[month] = Date.now(); return null; })
     .finally(() => {
       delete _hsm.loading[month];
-      if (window._haloRoute === 'calendar' && typeof _hcal !== 'undefined' && _hcal.month === month) hcalRender('soft');
+      if (window._haloRoute === 'calendar' && typeof _hcal !== 'undefined' && _hcal.month === month) { if (changed) hcalRender('soft'); else hsmChip(); }
     });
   _hsm.loading[month] = pr;
   if (window._haloRoute === 'calendar') hsmChip();
@@ -213,4 +217,26 @@ function hsmDisconnect() {
     }
     return r;
   };
+})();
+
+// ── Actualisation automatique ──
+// Toutes les 3 minutes tant que le Calendrier ou l'Accueil est affiché, et dès qu'on revient sur l'onglet.
+// L'écran n'est redessiné que si une réservation a été ajoutée, modifiée ou annulée.
+(function () {
+  const EVERY = 3 * 60 * 1000;
+  let last = 0;
+  async function tick() {
+    if (!hsmOn() || document.hidden || typeof _auth === 'undefined' || !_auth.currentUser) return;
+    const route = window._haloRoute;
+    let month = null;
+    if (route === 'calendar' && typeof _hcal !== 'undefined') month = _hcal.month;
+    else if (route === 'home') month = new Date().toISOString().slice(0, 7);
+    if (!month) return;
+    last = Date.now();
+    const before = _hsm.cache[month] ? hsmSig(_hsm.cache[month].list) : null;
+    const list = await hsmLoad(month, true);
+    if (list && route === 'home' && window._haloRoute === 'home' && hsmSig(list) !== before) { try { haloRenderHome(true); } catch (e) {} }
+  }
+  setInterval(tick, EVERY);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60 * 1000) tick(); });
 })();
