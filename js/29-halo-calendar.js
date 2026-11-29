@@ -154,10 +154,13 @@ function hcalRender(mode) {
   // Résumé du mois
   const nightsIn = s => { const a = s.start < first ? first : s.start, z = s.end > hcalAdd(last, 1) ? hcalAdd(last, 1) : s.end; return Math.max(0, Math.round((new Date(z) - new Date(a)) / 864e5)); };
   // Les blocages (dates fermées, pas des locations) ne comptent ni en nuits ni en occupation
-  const nights = stays.filter(s => s.src !== 'blocked').reduce((t, s) => t + nightsIn(s), 0);
-  const nbL = _hcal.bien === 'all' ? Math.max(1, biensLCD.length) : 1;
+  // Les biens masqués du planning sont aussi exclus des indicateurs (sinon ils comptent comme des logements vides)
+  const hiddenB = _hcal.bien === 'all' ? hcalPlanHidden() : [];
+  const kStays = stays.filter(s => s.src !== 'blocked' && !hiddenB.includes(s.bien));
+  const nights = kStays.reduce((t, s) => t + nightsIn(s), 0);
+  const nbL = _hcal.bien === 'all' ? Math.max(1, biensLCD.filter(b => !hiddenB.includes(b)).length) : 1;
   const occ = nights / (dim * nbL) * 100;
-  const arrivals = stays.filter(s => s.src !== 'blocked' && s.start >= first && s.start <= last).length;
+  const arrivals = kStays.filter(s => s.start >= first && s.start <= last).length;
   const loans = events.filter(e => e.type === 'loan');
 
   const head = '<div class="hcal-head"><div class="hcal-nav"><button class="hbtn hbtn-light hcal-arrow" onclick="hcalNav(-1)" aria-label="Mois précédent">' + hIco('chevron-left', 16) + '</button>'
