@@ -162,7 +162,7 @@ function hcalRender(mode) {
   const head = '<div class="hcal-head"><div class="hcal-nav"><button class="hbtn hbtn-light hcal-arrow" onclick="hcalNav(-1)" aria-label="Mois précédent">' + hIco('chevron-left', 16) + '</button>'
     + '<h2>' + hMonthLbl(m).replace(/^./, c => c.toUpperCase()) + '</h2><button class="hbtn hbtn-light hcal-arrow" onclick="hcalNav(1)" aria-label="Mois suivant">' + hIco('chevron-right', 16) + '</button>'
     + '<button class="hbtn hbtn-light" onclick="hcalNav(0)">Aujourd\'hui</button></div>'
-    + '<div class="hcal-legend">' + [['user', 'Événements', 'var(--ink)'], ['stays', 'Séjours', 'linear-gradient(90deg,#ff5a5f,#2f74f0,#16a35f)'], ['loan', 'Échéances', HCAL_COL.loan], ['op', 'Opérations', HCAL_COL.op], ['todo', 'Rappels', 'var(--acc)']]
+    + '<div class="hcal-legend">' + [['user', 'Événements', 'var(--ink)'], ['stays', 'Séjours', 'linear-gradient(90deg,#ff5a5f,#2f74f0,#16a35f)'], ['loan', 'Échéances', HCAL_COL.loan], ['op', 'Opérations', HCAL_COL.op], ['todo', 'Rappels', 'var(--acc)']].filter(x => x[0] !== 'stays' || _hcal.view === 'planning')
       .map(([k, l, c]) => '<button class="' + (_hcal.show[k] ? 'on' : '') + '" onclick="hcalToggle(\'' + k + '\')"><i style="background:' + c + '"></i>' + l + '</button>').join('') + '</div></div>';
 
   const kpi = (ico, v, l, krgb) => '<div class="hg hh-kpi hk hcal-kpi" style="--krgb:' + krgb + '"><span class="hh-kpi-ico">' + hIco(ico, 16) + '</span><div><b>' + v + '</b><small>' + l + '</small></div></div>';
@@ -171,11 +171,15 @@ function hcalRender(mode) {
     + kpi('calendar', arrivals, 'arrivées dans le mois', '22,163,95')
     + kpi('landmark', loans.length ? hEur(loans.reduce((t, e) => t + (e.amount || 0), 0)) : '—', 'échéances de prêt', '124,92,245') + '</div>';
 
-  let body = _hcal.view === 'planning' ? hcalPlanning(m, dim, stays, biensLCD) : hcalMonth(m, dim, stays, events);
+  // Les réservations ne s'affichent que dans le Planning ; la vue Mois garde événements, échéances, opérations et rappels
+  const plan = _hcal.view === 'planning';
+  const sideStays = plan ? stays : [];
+  let body = plan ? hcalPlanning(m, dim, stays, biensLCD) : hcalMonth(m, dim, [], events);
 
   // Aucun séjour ce mois-ci : proposer d'aller au dernier mois connu
   let empty = '';
-  if (!stays.length && allStays.length) {
+  if (!plan) { /* pas de message sur les séjours en vue Mois */ }
+  else if (!stays.length && allStays.length) {
     const lastStay = allStays.map(s => s.start).sort().pop().slice(0, 7);
     if (lastStay !== m) empty = '<div class="hcal-empty">' + hIco('info', 15) + '<span>Aucun séjour importé pour ce mois. Les réservations arrivent avec les exports Airbnb / Booking.</span><button class="hbtn hbtn-light" onclick="hcalSet(\'month\',\'' + lastStay + '\')">Voir ' + hMonthLbl(lastStay) + '</button></div>';
   } else if (!allStays.length) {
@@ -184,10 +188,10 @@ function hcalRender(mode) {
 
   if (mode === 'day' && box.querySelector('.hcal-side')) {
     box.querySelectorAll('.hcal-cell[data-d]').forEach(c => c.classList.toggle('sel', c.dataset.d === _hcal.day));
-    box.querySelector('.hcal-side').outerHTML = hcalSide(m, stays, events);
+    box.querySelector('.hcal-side').outerHTML = hcalSide(m, sideStays, events);
     return;
   }
-  box.innerHTML = head + kpis + empty + '<div class="hcal-main' + (_hcal.view === 'planning' ? ' plan' : '') + (mode === 'month' ? ' hcal-swap' : '') + '">' + body + hcalSide(m, stays, events) + '</div>';
+  box.innerHTML = head + kpis + empty + '<div class="hcal-main' + (_hcal.view === 'planning' ? ' plan' : '') + (mode === 'month' ? ' hcal-swap' : '') + '">' + body + hcalSide(m, sideStays, events) + '</div>';
 }
 
 // Vue Mois : grille 7 colonnes
