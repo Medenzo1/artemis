@@ -227,7 +227,10 @@ function hcalMonth(m, dim, stays, events) {
 // Vue Planning : une ligne par bien, une colonne par jour
 function hcalPlanning(m, dim, stays, biensLCD) {
   const first = m + '-01', today = hcalToday();
-  const biens = _hcal.bien !== 'all' ? [_hcal.bien] : [...new Set([...biensLCD, ...stays.map(s => s.bien)])];
+  const hidden = hcalPlanHidden();
+  const allB = [...new Set([...biensLCD, ...stays.map(s => s.bien)])];
+  const biens = _hcal.bien !== 'all' ? [_hcal.bien] : allB.filter(b => !hidden.includes(b));
+  const hiddenHere = _hcal.bien === 'all' ? allB.filter(b => hidden.includes(b)) : [];
   let html = '<section class="hg hcal-plan"><div class="hcal-plan-scroll"><div class="hcal-plan-in" style="--days:' + dim + '">';
   html += '<div class="hcal-pr hcal-ph"><div class="hcal-pb">Bien</div><div class="hcal-pd">';
   for (let d = 1; d <= dim; d++) {
@@ -246,9 +249,18 @@ function hcalPlanning(m, dim, stays, biensLCD) {
       n += span;
       return '<i class="hcal-bar" style="--c:' + HCAL_COL[s.src] + ';grid-column:' + a + ' / span ' + span + '" title="' + hEsc((s.guest ? s.guest + ' · ' : '') + hcalStaySub(s) + ' · ' + s.start.split('-').reverse().join('/') + ' → ' + s.end.split('-').reverse().join('/')) + '">' + (span >= 4 && s.guest ? hEsc(s.guest.split(' ')[0]) + ' · ' + s.nuits + ' n.' : span >= 2 ? s.nuits + ' n.' : '') + '</i>';
     }).join('');
-    html += '<div class="hcal-pr"><div class="hcal-pb" title="' + hEsc(b) + '">' + hEsc(b) + '</div><div class="hcal-pd hcal-pgrid">' + bars + '</div><div class="hcal-po"><b>' + Math.round(Math.min(n, dim) / dim * 100) + '%</b><small>' + n + ' n.</small></div></div>';
+    html += '<div class="hcal-pr"><div class="hcal-pb" title="' + hEsc(b) + '"><span>' + hEsc(b) + '</span>' + (_hcal.bien === 'all' ? '<button class="hcal-phide" title="Masquer ce bien du planning" onclick="hcalPlanToggle(' + hEsc(JSON.stringify(b)) + ', true)">' + hIco('eye', 13) + '</button>' : '') + '</div><div class="hcal-pd hcal-pgrid">' + bars + '</div><div class="hcal-po"><b>' + Math.round(Math.min(n, dim) / dim * 100) + '%</b><small>' + n + ' n.</small></div></div>';
   });
-  return html + '</div></div><div class="hcal-plan-leg">' + ['airbnb', 'booking', 'direct', 'blocked'].map(k => '<span><i style="background:' + HCAL_COL[k] + '"></i>' + HCAL_LBL[k] + '</span>').join('') + '</div></section>';
+  const restore = hiddenHere.length ? '<span class="hcal-phid">Masqués : ' + hiddenHere.map(b => '<button onclick="hcalPlanToggle(' + hEsc(JSON.stringify(b)) + ', false)" title="Réafficher dans le planning">' + hEsc(b) + hIco('plus', 12) + '</button>').join('') + '</span>' : '';
+  return html + '</div></div><div class="hcal-plan-leg">' + ['airbnb', 'booking', 'direct', 'blocked'].map(k => '<span><i style="background:' + HCAL_COL[k] + '"></i>' + HCAL_LBL[k] + '</span>').join('') + restore + '</div></section>';
+}
+// Biens masqués du planning (préférence de chaque compte)
+function hcalPlanHidden() { try { const h = haloUI().planHidden; return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+function hcalPlanToggle(name, hide) {
+  const h = hcalPlanHidden().filter(x => x !== name);
+  if (hide) h.push(name);
+  haloSaveUI({ planHidden: h });
+  hcalRender('soft');
 }
 
 // Colonne de droite : détail du jour sélectionné, sinon à venir dans le mois
