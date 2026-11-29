@@ -153,10 +153,11 @@ function hcalRender(mode) {
 
   // Résumé du mois
   const nightsIn = s => { const a = s.start < first ? first : s.start, z = s.end > hcalAdd(last, 1) ? hcalAdd(last, 1) : s.end; return Math.max(0, Math.round((new Date(z) - new Date(a)) / 864e5)); };
-  const nights = stays.reduce((t, s) => t + nightsIn(s), 0);
+  // Les blocages (dates fermées, pas des locations) ne comptent ni en nuits ni en occupation
+  const nights = stays.filter(s => s.src !== 'blocked').reduce((t, s) => t + nightsIn(s), 0);
   const nbL = _hcal.bien === 'all' ? Math.max(1, biensLCD.length) : 1;
   const occ = nights / (dim * nbL) * 100;
-  const arrivals = stays.filter(s => s.start >= first && s.start <= last).length;
+  const arrivals = stays.filter(s => s.src !== 'blocked' && s.start >= first && s.start <= last).length;
   const loans = events.filter(e => e.type === 'loan');
 
   const head = '<div class="hcal-head"><div class="hcal-nav"><button class="hbtn hbtn-light hcal-arrow" onclick="hcalNav(-1)" aria-label="Mois précédent">' + hIco('chevron-left', 16) + '</button>'
@@ -211,7 +212,7 @@ function hcalMonth(m, dim, stays, events) {
   });
   events.forEach(e => { if (_hcal.show[e.type]) push(e.date, { c: e.color || HCAL_COL[e.type], t: (e.time ? e.time + ' ' : '') + e.label, k: e.type === 'user' ? -2 : e.type === 'todo' ? -1 : 2, id: e.id }); });
   const occBy = {};
-  if (_hcal.show.stays) stays.forEach(s => { for (let d = s.start; d < s.end; d = hcalAdd(d, 1)) if (d.startsWith(m)) occBy[d] = (occBy[d] || 0) + 1; });
+  if (_hcal.show.stays) stays.filter(s => s.src !== 'blocked').forEach(s => { for (let d = s.start; d < s.end; d = hcalAdd(d, 1)) if (d.startsWith(m)) occBy[d] = (occBy[d] || 0) + 1; });
   let html = '<section class="hg hcal-month"><div class="hcal-dow">' + HCAL_DAYS.map(d => '<span>' + d + '</span>').join('') + '</div><div class="hcal-grid">';
   cells.forEach(d => {
     if (!d) { html += '<div class="hcal-cell off"></div>'; return; }
@@ -246,7 +247,7 @@ function hcalPlanning(m, dim, stays, biensLCD) {
       const a = Math.max(1, s.start < first ? 1 : +s.start.slice(8));
       const endIso = s.end, endDay = endIso.slice(0, 7) > m ? dim + 1 : +endIso.slice(8);
       const span = Math.max(1, endDay - a);
-      n += span;
+      if (s.src !== 'blocked') n += span;
       return '<i class="hcal-bar" style="--c:' + HCAL_COL[s.src] + ';grid-column:' + a + ' / span ' + span + '" title="' + hEsc((s.guest ? s.guest + ' · ' : '') + hcalStaySub(s) + ' · ' + s.start.split('-').reverse().join('/') + ' → ' + s.end.split('-').reverse().join('/')) + '">' + (span >= 4 && s.guest ? hEsc(s.guest.split(' ')[0]) + ' · ' + s.nuits + ' n.' : span >= 2 ? s.nuits + ' n.' : '') + '</i>';
     }).join('');
     html += '<div class="hcal-pr"><div class="hcal-pb" title="' + hEsc(b) + '"><span>' + hEsc(b) + '</span>' + (_hcal.bien === 'all' ? '<button class="hcal-phide" title="Masquer ce bien du planning" onclick="hcalPlanToggle(' + hEsc(JSON.stringify(b)) + ', true)">' + hIco('eye', 13) + '</button>' : '') + '</div><div class="hcal-pd hcal-pgrid">' + bars + '</div><div class="hcal-po"><b>' + Math.round(Math.min(n, dim) / dim * 100) + '%</b><small>' + n + ' n.</small></div></div>';
